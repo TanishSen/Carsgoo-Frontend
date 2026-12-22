@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MapPin, Check } from "lucide-react";
 import { useLocation } from "@/contexts/LocationContext";
@@ -8,9 +9,11 @@ import { citiesApi, type City } from "@/lib/api";
 interface LocationSelectorModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Wait until there are cities to choose from. For opening it without being asked. */
+  whenLoaded?: boolean;
 }
 
-export function LocationSelectorModal({ open, onOpenChange }: LocationSelectorModalProps) {
+export function LocationSelectorModal({ open, onOpenChange, whenLoaded = false }: LocationSelectorModalProps) {
   const { setSelectedCity } = useLocation();
   const [cities, setCities] = useState<City[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,6 +24,7 @@ export function LocationSelectorModal({ open, onOpenChange }: LocationSelectorMo
   }, []);
 
   const loadCities = async () => {
+    setLoading(true);
     try {
       const data = await citiesApi.getAll();
       setCities(data.filter((city: City) => city.active));
@@ -37,7 +41,7 @@ export function LocationSelectorModal({ open, onOpenChange }: LocationSelectorMo
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open && (!whenLoaded || cities.length > 0)} onOpenChange={onOpenChange}>
       <DialogContent className="glass-card max-w-4xl max-h-[90vh] overflow-y-auto border-border/30">
         <DialogHeader>
           <DialogTitle className="text-3xl font-bold text-center mb-2 bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent">
@@ -52,6 +56,13 @@ export function LocationSelectorModal({ open, onOpenChange }: LocationSelectorMo
           {loading ? (
             <div className="flex justify-center items-center py-12">
               <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-r-transparent"></div>
+            </div>
+          ) : cities.length === 0 ? (
+            <div role="alert" className="py-8 text-center">
+              <p className="text-muted-foreground">We can't load the cities right now.</p>
+              <Button variant="outline" className="mt-4" onClick={loadCities}>
+                Try again
+              </Button>
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">

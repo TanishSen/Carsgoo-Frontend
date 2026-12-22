@@ -5,7 +5,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Fuel, Gauge, Settings, ArrowRight, Loader2 } from "lucide-react";
 import { BookingDialog } from "@/components/BookingDialog";
 import { carsApi, citiesApi, getImageUrl, FALLBACK_CAR_IMAGE, type Car, type City } from "@/lib/api";
-import { useToast } from "@/hooks/use-toast";
 import { getDisplayPrice } from "@/lib/pricing-utils";
 import { useLocation } from "@/contexts/LocationContext";
 import bmwImage from "@/assets/bmw-car.jpg";
@@ -20,13 +19,13 @@ import teslaImage from "@/assets/tesla-car.jpg";
 
 const FeaturedCarsHome = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [cars, setCars] = useState<Car[]>([]);
   const [allCars, setAllCars] = useState<Car[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const { selectedCity } = useLocation();
 
   // Load cars and cities from API
@@ -51,15 +50,12 @@ const FeaturedCarsHome = () => {
   const loadCars = async () => {
     try {
       setLoading(true);
+      setFailed(false);
       const data = await carsApi.getAll({ status: 'AVAILABLE' });
       setAllCars(data);
     } catch (error) {
       console.error('Failed to load cars:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load vehicles. Please try again.",
-        variant: "destructive",
-      });
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -114,7 +110,15 @@ const FeaturedCarsHome = () => {
         )}
 
         {/* Empty State */}
-        {!loading && cars.length === 0 && (
+        {failed && (
+          <div role="alert" className="text-center py-20">
+            <p className="text-lg text-muted-foreground">We can't load the cars right now.</p>
+            <Button variant="outline" className="mt-4" onClick={loadCars}>
+              Try again
+            </Button>
+          </div>
+        )}
+        {!loading && !failed && cars.length === 0 && (
           <div className="text-center py-20">
             <p className="text-lg text-muted-foreground">No vehicles available at the moment.</p>
           </div>
