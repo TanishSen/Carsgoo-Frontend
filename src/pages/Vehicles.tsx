@@ -7,19 +7,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Fuel, Settings, Users } from "lucide-react";
 import { BookingDialog } from "@/components/BookingDialog";
 import { carsApi, citiesApi, getImageUrl, FALLBACK_CAR_IMAGE, type Car, type City } from "@/lib/api";
-import { useToast } from "@/hooks/use-toast";
 import { getDisplayPrice } from "@/lib/pricing-utils";
 import { useLocation } from "@/contexts/LocationContext";
 
 const Vehicles = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [cars, setCars] = useState<Car[]>([]);
   const [allCars, setAllCars] = useState<Car[]>([]);
   const [cities, setCities] = useState<City[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const { selectedCity: contextCity } = useLocation();
 
   useEffect(() => {
@@ -43,15 +42,12 @@ const Vehicles = () => {
   const loadCars = async () => {
     try {
       setLoading(true);
+      setFailed(false);
       const data = await carsApi.getAll({ status: 'AVAILABLE' });
       setAllCars(data);
     } catch (error) {
       console.error('Error loading cars:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load vehicles. Please try again.",
-        variant: "destructive",
-      });
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -101,6 +97,13 @@ const Vehicles = () => {
               <div className="text-center py-12">
                 <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-r-transparent"></div>
                 <p className="mt-4 text-muted-foreground">Loading vehicles...</p>
+              </div>
+            ) : failed ? (
+              <div role="alert" className="text-center py-12">
+                <p className="text-xl text-muted-foreground">We can't load the cars right now.</p>
+                <Button variant="outline" className="mt-4" onClick={loadCars}>
+                  Try again
+                </Button>
               </div>
             ) : cars.length === 0 ? (
               <div className="text-center py-12">

@@ -25,6 +25,8 @@ export const authToken = {
 api.interceptors.request.use((config) => {
   const token = authToken.get();
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // A sleeping server needs up to a minute to wake. After that, say so instead of loading forever.
+  if (config.method === 'get') config.timeout ||= 60_000;
   return config;
 });
 

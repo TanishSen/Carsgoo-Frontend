@@ -40,6 +40,7 @@ const Index = () => {
       <LocationSelectorModal
         open={showLocationModal}
         onOpenChange={setShowLocationModal}
+        whenLoaded
       />
     </div>
   );
