@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { BookingDialog } from "@/components/BookingDialog";
-import { carsApi, type Car } from "@/lib/api";
+import { carsApi, getImageUrl, FALLBACK_CAR_IMAGE, type Car } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { getPricingForCity, formatPrice } from "@/lib/pricing-utils";
 import { IndianRupee } from "lucide-react";
@@ -17,7 +17,6 @@ import {
   Settings,
   Users,
   Shield,
-  Star,
   CheckCircle2,
   Calendar,
   MapPin,
@@ -69,13 +68,6 @@ const VehicleDetails = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const getCarImage = (car: Car, index: number = 0) => {
-    if (car.images && car.images.length > index) {
-      return `http://localhost:3000/${car.images[index]}`;
-    }
-    return 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=800';
   };
 
   const scrollPrev = useCallback(() => {
@@ -171,12 +163,12 @@ const VehicleDetails = () => {
                     onClick={() => openLightbox(index)}
                   >
                     <img
-                      src={`http://localhost:3000/${image}`}
+                      src={getImageUrl(image)}
                       alt={`${car.brand} ${car.model} - Image ${index + 1}`}
                       className="w-full h-[400px] md:h-[500px] object-cover transition-transform duration-300 hover:scale-105"
                       onError={(e) => {
                         const target = e.target as HTMLImageElement;
-                        target.src = 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=800';
+                        target.src = FALLBACK_CAR_IMAGE;
                       }}
                     />
                   </div>
@@ -184,7 +176,7 @@ const VehicleDetails = () => {
               ) : (
                 <div className="embla__slide flex-[0_0_100%] min-w-0 cursor-pointer" onClick={() => openLightbox(0)}>
                   <img
-                    src={getCarImage(car)}
+                    src={getImageUrl(car.images[0])}
                     alt={`${car.brand} ${car.model}`}
                     className="w-full h-[400px] md:h-[500px] object-cover"
                   />
@@ -227,11 +219,6 @@ const VehicleDetails = () => {
               <Badge className="mb-2 pointer-events-auto">{car.category}</Badge>
               <h1 className="text-5xl font-bold text-white mb-2">{car.brand} {car.model}</h1>
               <div className="flex items-center gap-4 text-white/80">
-                <span className="flex items-center gap-1">
-                  <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                  4.8 (124 reviews)
-                </span>
-                <span>•</span>
                 <span>{car.year} Model</span>
               </div>
             </div>
@@ -402,7 +389,6 @@ const VehicleDetails = () => {
                                 <ul className="space-y-1 text-sm text-muted-foreground">
                                   <li>• Minimum billing: {cityPricing.outstation.minimumKmPerDay} km per day</li>
                                   <li>• Driver Allowance: {formatPrice(cityPricing.outstation.driverBattaPerDay)}/day</li>
-                                  <li>• Unlimited kilometers option available</li>
                                 </ul>
                               </div>
                               <div className="bg-accent/30 p-3 rounded-lg">
@@ -534,7 +520,7 @@ const VehicleDetails = () => {
                   <div className="space-y-3 pt-4 border-t">
                     <div className="flex items-center gap-3 text-sm">
                       <MapPin className="w-4 h-4 text-primary" />
-                      <span>Available in 10+ cities</span>
+                      <span>{car.city ? `Based in ${car.city.name}` : "Chauffeur-driven"}</span>
                     </div>
                     <div className="flex items-center gap-3 text-sm">
                       <Shield className="w-4 h-4 text-primary" />
@@ -544,13 +530,6 @@ const VehicleDetails = () => {
                       <CheckCircle2 className="w-4 h-4 text-primary" />
                       <span>Free cancellation (24h)</span>
                     </div>
-                  </div>
-
-                  <div className="mt-6 p-4 bg-primary/5 rounded-lg">
-                    <p className="text-sm font-semibold mb-2">Special Offer</p>
-                    <p className="text-xs text-muted-foreground">
-                      Book for 7+ days and get 15% off on your booking
-                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -591,12 +570,12 @@ const VehicleDetails = () => {
                       style={{ height: '90vh' }}
                     >
                       <img
-                        src={`http://localhost:3000/${image}`}
+                        src={getImageUrl(image)}
                         alt={`${car.brand} ${car.model} - Image ${index + 1}`}
                         className="max-w-full max-h-full object-contain"
                         onError={(e) => {
                           const target = e.target as HTMLImageElement;
-                          target.src = 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=1200';
+                          target.src = FALLBACK_CAR_IMAGE;
                         }}
                       />
                     </div>
@@ -604,7 +583,7 @@ const VehicleDetails = () => {
                 ) : (
                   <div className="embla__slide flex-[0_0_100%] min-w-0 flex items-center justify-center" style={{ height: '90vh' }}>
                     <img
-                      src={getCarImage(car)}
+                      src={getImageUrl(car.images[0])}
                       alt={`${car.brand} ${car.model}`}
                       className="max-w-full max-h-full object-contain"
                     />

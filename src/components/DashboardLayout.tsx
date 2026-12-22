@@ -1,16 +1,16 @@
-import { ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
   Car,
-  Users,
-  FileText,
   Calendar,
   LogOut,
   Home,
+  type LucideIcon,
 } from "lucide-react";
 
 interface DashboardLayoutProps {
@@ -20,54 +20,39 @@ interface DashboardLayoutProps {
 interface NavItem {
   title: string;
   href: string;
-  icon: any;
+  icon: LucideIcon;
 }
 
 const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [role, setRole] = useState<string | null>(null);
-
-  useEffect(() => {
-    const userRole = localStorage.getItem("userRole");
-    if (!userRole) {
-      navigate("/login");
-    } else {
-      setRole(userRole);
-    }
-  }, [navigate]);
+  const { user, logout } = useAuth();
+  const role = user?.role;
 
   const handleLogout = () => {
-    // Clear all user-related data
-    localStorage.removeItem("userRole");
-    localStorage.removeItem("userId");
-    localStorage.removeItem("userEmail");
-    localStorage.removeItem("userFirstName");
-    localStorage.removeItem("userLastName");
-    localStorage.removeItem("userPhone");
+    logout();
     navigate("/login");
   };
 
   const getNavItems = (): NavItem[] => {
     switch (role) {
-      case "customer":
+      case "CUSTOMER":
         return [
           { title: "Home", href: "/", icon: Home },
           { title: "My Bookings", href: "/dashboard", icon: Calendar },
         ];
-      case "worker":
+      case "WORKER":
         return [
           { title: "Home", href: "/", icon: Home },
           { title: "Manage Cars", href: "/dashboard/worker", icon: Car },
           { title: "View Bookings", href: "/dashboard/worker/bookings", icon: Calendar },
         ];
-      case "admin":
+      case "ADMIN":
         return [
           { title: "Home", href: "/", icon: Home },
           { title: "Dashboard", href: "/dashboard/admin", icon: LayoutDashboard },
-          { title: "Manage Users", href: "/dashboard/admin/users", icon: Users },
           { title: "Manage Cars", href: "/dashboard/admin/cars", icon: Car },
-          { title: "Reports", href: "/dashboard/admin/reports", icon: FileText },
+          { title: "Bookings", href: "/dashboard/worker/bookings", icon: Calendar },
         ];
       default:
         return [];
@@ -78,11 +63,11 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
   const getRoleTitle = () => {
     switch (role) {
-      case "customer":
+      case "CUSTOMER":
         return "Customer Portal";
-      case "worker":
+      case "WORKER":
         return "Worker Portal";
-      case "admin":
+      case "ADMIN":
         return "Admin Portal";
       default:
         return "Dashboard";
@@ -92,9 +77,32 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
   if (!role) return null;
 
   return (
-    <div className="flex h-screen">
+    <div className="flex flex-col md:flex-row h-screen">
+      {/* Top bar on phones */}
+      <header className="md:hidden glass-dark border-b border-border/20 p-3 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-xl font-bold text-primary">Carsgoo</span>
+          <Button onClick={handleLogout} variant="ghost" size="sm" className="text-red-500">
+            Logout
+          </Button>
+        </div>
+        <nav className="flex gap-1 overflow-x-auto">
+          {navItems.map(({ title, href }) => (
+            <Button
+              key={href}
+              asChild
+              size="sm"
+              variant={location.pathname === href ? "secondary" : "ghost"}
+              className={cn(location.pathname === href && "bg-primary/10 text-primary")}
+            >
+              <Link to={href}>{title}</Link>
+            </Button>
+          ))}
+        </nav>
+      </header>
+
       {/* Sidebar */}
-      <aside className="w-64 glass-dark border-r border-border/20 flex flex-col">
+      <aside className="hidden md:flex w-64 glass-dark border-r border-border/20 flex-col">
         <div className="p-6 border-b border-border/20">
           <h1 className="text-2xl font-bold text-primary">Carsgoo</h1>
           <p className="text-sm text-muted-foreground mt-1">{getRoleTitle()}</p>
@@ -138,7 +146,7 @@ const DashboardLayout = ({ children }: DashboardLayoutProps) => {
 
       {/* Main Content */}
       <main className="flex-1 overflow-auto">
-        <div className="container mx-auto p-6 max-w-7xl">
+        <div className="container mx-auto p-4 md:p-6 max-w-7xl">
           {children}
         </div>
       </main>

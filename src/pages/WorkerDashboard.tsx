@@ -42,7 +42,7 @@ import { useToast } from "@/hooks/use-toast";
 import { CSVUploadDialog } from "@/components/CSVUploadDialog";
 import { MultiPhotoUpload } from "@/components/MultiPhotoUpload";
 import { PricingManager } from "@/components/PricingManager";
-import { carsApi, citiesApi, getImageUrl, type Car as ApiCar, type City } from "@/lib/api";
+import { carsApi, citiesApi, errorMessage, getImageUrl, type Car as ApiCar, type City } from "@/lib/api";
 import type { CarPricing } from "@/types/pricing";
 
 const WorkerDashboard = () => {
@@ -216,18 +216,10 @@ const WorkerDashboard = () => {
       
       // Reset form
       handleCancelEdit();
-    } catch (error: any) {
-      console.error('Error saving car:', error);
-      console.error('Error details:', error.response?.data);
-      
-      const errorMsg = error.response?.data?.message;
-      const displayMsg = Array.isArray(errorMsg) 
-        ? errorMsg.join(', ') 
-        : errorMsg || "Failed to save car. Please try again.";
-      
+    } catch (error) {
       toast({
         title: "Error",
-        description: displayMsg,
+        description: errorMessage(error, "Failed to save car. Please try again."),
         variant: "destructive",
       });
     } finally {

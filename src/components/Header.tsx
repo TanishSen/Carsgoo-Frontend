@@ -3,8 +3,9 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { LocationSelectionDialog } from "@/components/LocationSelectionDialog";
 import { LocationSelectorModal } from "@/components/LocationSelectorModal";
+import { homeFor, useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "@/contexts/LocationContext";
-import { MapPin, ChevronDown } from "lucide-react";
+import { ChevronDown, MapPin, Menu } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,7 +16,7 @@ import { citiesApi, type City } from "@/lib/api";
 
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
-  const [userRole, setUserRole] = useState<string | null>(null);
+  const { user, logout } = useAuth();
   const [locationDialogOpen, setLocationDialogOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [cities, setCities] = useState<City[]>([]);
@@ -29,12 +30,6 @@ const Header = () => {
 
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
-    // Check if user is logged in
-    const role = localStorage.getItem("userRole");
-    setUserRole(role);
   }, []);
 
   useEffect(() => {
@@ -61,36 +56,16 @@ const Header = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("userRole");
-    setUserRole(null);
+    logout();
     navigate("/login");
   };
 
-  const getDashboardLink = () => {
-    switch (userRole) {
-      case "customer":
-        return "/dashboard";
-      case "worker":
-        return "/dashboard/worker";
-      case "admin":
-        return "/dashboard/admin";
-      default:
-        return "/login";
-    }
-  };
-
-  const getDashboardLabel = () => {
-    switch (userRole) {
-      case "customer":
-        return "My Bookings";
-      case "worker":
-        return "Manage";
-      case "admin":
-        return "Manage";
-      default:
-        return "Login";
-    }
-  };
+  const links = [
+    { to: "/", label: "Home" },
+    { to: "/vehicles", label: "Vehicles" },
+    { to: "/contact", label: "Contact us" },
+    ...(user?.role === "CUSTOMER" ? [{ to: "/dashboard", label: "My Bookings" }] : []),
+  ];
 
   return (
     <header 
@@ -109,30 +84,21 @@ const Header = () => {
 
           {/* Navigation */}
           <nav className="hidden md:flex items-center gap-8">
-            <Link to="/" className="text-foreground/80 hover:text-primary transition-colors font-medium">
-              Home
-            </Link>
-            <Link to="/vehicles" className="text-foreground/80 hover:text-primary transition-colors font-medium">
-              Vehicles
-            </Link>
-            <Link to="/contact" className="text-foreground/80 hover:text-primary transition-colors font-medium">
-              Contact us
-            </Link>
-            {userRole === "customer" && (
-              <Link to="/dashboard" className="text-foreground/80 hover:text-primary transition-colors font-medium">
-                My Bookings
+            {links.map(({ to, label }) => (
+              <Link key={to} to={to} className="text-foreground/80 hover:text-primary transition-colors font-medium">
+                {label}
               </Link>
-            )}
+            ))}
           </nav>
 
           {/* City Selector Dropdown & Auth Buttons */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 md:gap-3">
             {/* City Selector */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="outline" 
-                  className="glass border-border/30 hover:border-primary/50 transition-all gap-2 min-w-[160px] justify-between"
+                  className="glass border-border/30 hover:border-primary/50 transition-all gap-2 px-3 md:px-4 md:min-w-[160px] justify-between"
                 >
                   <div className="flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-primary" />
@@ -163,10 +129,10 @@ const Header = () => {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            {userRole ? (
+            {user ? (
               <>
-                {(userRole === "worker" || userRole === "admin") && (
-                  <Link to={getDashboardLink()}>
+                {user.role !== "CUSTOMER" && (
+                  <Link to={homeFor(user.role)}>
                     <Button className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_20px_rgba(220,38,38,0.3)] hover:shadow-[0_0_30px_rgba(220,38,38,0.5)] transition-all">
                       Manage
                     </Button>
@@ -175,7 +141,7 @@ const Header = () => {
                 <Button
                   onClick={handleLogout}
                   variant="outline"
-                  className="border-red-500/30 text-red-500 hover:bg-red-500/10 hover:text-red-400"
+                  className="hidden md:inline-flex border-red-500/30 text-red-500 hover:bg-red-500/10 hover:text-red-400"
                 >
                   Logout
                 </Button>
@@ -187,6 +153,21 @@ const Header = () => {
                 </Button>
               </Link>
             )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menu">
+                  <Menu className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="glass-card w-48 border-border/30">
+                {links.map(({ to, label }) => (
+                  <DropdownMenuItem key={to} asChild>
+                    <Link to={to}>{label}</Link>
+                  </DropdownMenuItem>
+                ))}
+                {user && <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>

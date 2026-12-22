@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Car, Phone, Mail, MapPin, Instagram, Facebook, Twitter } from "lucide-react";
+import { Car, Phone, Mail, MapPin } from "lucide-react";
 
 const Footer = () => {
   return (
@@ -17,17 +17,6 @@ const Footer = () => {
             <p className="text-[hsl(var(--dark-foreground))]/70 mb-4">
               Premium chauffeur-driven car booking service across India's major cities.
             </p>
-            <div className="flex gap-3">
-              <a href="#" className="w-9 h-9 rounded-full bg-[hsl(var(--dark-foreground))]/10 hover:bg-primary flex items-center justify-center transition-colors">
-                <Instagram className="w-4 h-4" />
-              </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-[hsl(var(--dark-foreground))]/10 hover:bg-primary flex items-center justify-center transition-colors">
-                <Facebook className="w-4 h-4" />
-              </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-[hsl(var(--dark-foreground))]/10 hover:bg-primary flex items-center justify-center transition-colors">
-                <Twitter className="w-4 h-4" />
-              </a>
-            </div>
           </div>
 
           {/* Useful Links */}
@@ -37,7 +26,6 @@ const Footer = () => {
               <li><Link to="/" className="text-[hsl(var(--dark-foreground))]/70 hover:text-primary transition-colors">Home</Link></li>
               <li><Link to="/vehicles" className="text-[hsl(var(--dark-foreground))]/70 hover:text-primary transition-colors">Vehicles</Link></li>
               <li><Link to="/cities" className="text-[hsl(var(--dark-foreground))]/70 hover:text-primary transition-colors">Cities</Link></li>
-              <li><Link to="/booking-terms" className="text-[hsl(var(--dark-foreground))]/70 hover:text-primary transition-colors">Booking Terms</Link></li>
             </ul>
           </div>
 
@@ -76,7 +64,7 @@ const Footer = () => {
 
         {/* Bottom Bar */}
         <div className="border-t border-[hsl(var(--dark-foreground))]/10 pt-8 text-center text-[hsl(var(--dark-foreground))]/70">
-          <p>© 2024 Carsgoo. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Carsgoo. All rights reserved.</p>
         </div>
       </div>
     </footer>

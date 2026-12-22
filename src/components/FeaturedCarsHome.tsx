@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Fuel, Gauge, Settings, ArrowRight, Loader2 } from "lucide-react";
 import { BookingDialog } from "@/components/BookingDialog";
-import { carsApi, citiesApi, Car, City } from "@/lib/api";
+import { carsApi, citiesApi, getImageUrl, FALLBACK_CAR_IMAGE, type Car, type City } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { getDisplayPrice } from "@/lib/pricing-utils";
 import { useLocation } from "@/contexts/LocationContext";
@@ -90,16 +90,6 @@ const FeaturedCarsHome = () => {
     navigate(`/vehicle/${carId}`);
   };
 
-  const getCarImage = (car: Car) => {
-    // Use uploaded photos if available
-    if (car.images && car.images.length > 0) {
-      // Backend serves images with /uploads/ prefix
-      return `http://localhost:3000/${car.images[0]}`;
-    }
-    // Fallback to placeholder image
-    return 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=600';
-  };
-
   return (
     <section className="py-20 relative overflow-hidden">
       {/* Background gradient accent */}
@@ -144,9 +134,12 @@ const FeaturedCarsHome = () => {
                   {/* Image */}
                   <div className="relative overflow-hidden bg-gradient-to-br from-background/50 to-background/30">
                     <img 
-                      src={getCarImage(car)} 
+                      src={getImageUrl(car.images[0])} 
                       alt={`${car.brand} ${car.model}`}
                       className="w-full h-56 object-cover transition-all duration-700 group-hover:scale-110 group-hover:brightness-110"
+                      onError={(event) => {
+                        event.currentTarget.src = FALLBACK_CAR_IMAGE;
+                      }}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                     

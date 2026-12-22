@@ -24,7 +24,7 @@ const features = [
   {
     icon: Award,
     title: "Verified Drivers",
-    description: "Professional chauffeurs and verified self-drive options. Safety and luxury combined.",
+    description: "Every car comes with a professional chauffeur. Safety and luxury combined.",
   },
   {
     icon: HeadphonesIcon,

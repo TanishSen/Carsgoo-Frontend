@@ -1,64 +1,45 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { homeFor, useAuth } from "@/contexts/AuthContext";
+import { errorMessage } from "@/lib/api";
 
 const Login = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const location = useLocation();
+  const { user, login, register } = useAuth();
+  const [creating, setCreating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const from: string | undefined = location.state?.from;
 
-  const handleLogin = (role: "customer" | "worker" | "admin") => {
-    // Store role and userId in localStorage for prototype
-    localStorage.setItem("userRole", role);
-    
-    // Generate a mock userId based on role (in production, this would come from API)
-    const mockUserIds = {
-      customer: "customer-demo-user-id-001",
-      worker: "worker-demo-user-id-001",
-      admin: "admin-demo-user-id-001"
-    };
-    localStorage.setItem("userId", mockUserIds[role]);
-    
-    // Store mock user details
-    const mockUserDetails = {
-      customer: {
-        email: email || "customer@carsgoo.com",
-        firstName: "Demo",
-        lastName: "Customer",
-        phone: "+91 98765 43210"
-      },
-      worker: {
-        email: email || "worker@carsgoo.com",
-        firstName: "Demo",
-        lastName: "Worker",
-        phone: "+91 98765 43211"
-      },
-      admin: {
-        email: email || "admin@carsgoo.com",
-        firstName: "Demo",
-        lastName: "Admin",
-        phone: "+91 98765 43212"
-      }
-    };
-    localStorage.setItem("userEmail", mockUserDetails[role].email);
-    localStorage.setItem("userFirstName", mockUserDetails[role].firstName);
-    localStorage.setItem("userLastName", mockUserDetails[role].lastName);
-    localStorage.setItem("userPhone", mockUserDetails[role].phone);
-    
-    // Navigate based on role
-    switch (role) {
-      case "customer":
-        navigate("/dashboard");
-        break;
-      case "worker":
-        navigate("/dashboard/worker");
-        break;
-      case "admin":
-        navigate("/dashboard/admin");
-        break;
+  if (user && !submitting) return <Navigate to={from ?? homeFor(user.role)} replace />;
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const field = (name: string) => String(form.get(name) ?? "").trim();
+    const password = String(form.get("password") ?? "");
+
+    setError(null);
+    setSubmitting(true);
+    try {
+      const account = creating
+        ? await register({
+            email: field("email"),
+            password,
+            firstName: field("firstName"),
+            lastName: field("lastName"),
+            phone: field("phone") || undefined,
+          })
+        : await login(field("email"), password);
+      navigate(from ?? homeFor(account.role), { replace: true });
+    } catch (cause) {
+      setError(errorMessage(cause, "We couldn't reach the server. Try again in a minute."));
+      setSubmitting(false);
     }
   };
 
@@ -66,62 +47,78 @@ const Login = () => {
     <div className="min-h-screen flex items-center justify-center p-4">
       <Card className="w-full max-w-md shadow-lg glass-card border-border/50">
         <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <h1 className="text-3xl font-bold text-primary">Carsgoo</h1>
-          </div>
-          <CardTitle className="text-2xl font-bold">Welcome Back</CardTitle>
+          <Link to="/" className="mb-4 text-3xl font-bold text-primary">
+            Carsgoo
+          </Link>
+          <CardTitle className="text-2xl font-bold">{creating ? "Create your account" : "Welcome back"}</CardTitle>
           <CardDescription>
-            Enter your credentials to access your dashboard
+            {creating ? "Book cars and keep track of your trips" : "Log in to book cars and manage your trips"}
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="your@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-
-          <div className="pt-4 space-y-2">
-            <p className="text-sm text-muted-foreground text-center mb-3">
-              Demo Login (Select your role):
-            </p>
-            <Button
-              onClick={() => handleLogin("customer")}
-              className="w-full"
-              variant="default"
-            >
-              Login as Customer
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {creating && (
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="firstName">First name</Label>
+                    <Input id="firstName" name="firstName" autoComplete="given-name" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="lastName">Last name</Label>
+                    <Input id="lastName" name="lastName" autoComplete="family-name" required />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="phone">Phone (optional)</Label>
+                  <Input id="phone" name="phone" type="tel" autoComplete="tel" />
+                </div>
+              </>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" name="email" type="email" autoComplete="email" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete={creating ? "new-password" : "current-password"}
+                minLength={creating ? 8 : undefined}
+                maxLength={72}
+                aria-describedby={creating ? "password-hint" : undefined}
+                required
+              />
+              {creating && (
+                <p id="password-hint" className="text-xs text-muted-foreground">
+                  At least 8 characters
+                </p>
+              )}
+            </div>
+            {error && (
+              <p role="alert" className="text-sm text-red-500">
+                {error}
+              </p>
+            )}
+            <Button type="submit" className="w-full" disabled={submitting}>
+              {submitting ? "One moment…" : creating ? "Create account" : "Log in"}
             </Button>
-            <Button
-              onClick={() => handleLogin("worker")}
-              className="w-full"
-              variant="secondary"
+          </form>
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            {creating ? "Already have an account?" : "New to Carsgoo?"}{" "}
+            <button
+              type="button"
+              className="font-medium text-primary hover:underline"
+              onClick={() => {
+                setCreating(!creating);
+                setError(null);
+              }}
             >
-              Login as Worker
-            </Button>
-            <Button
-              onClick={() => handleLogin("admin")}
-              className="w-full"
-              variant="outline"
-            >
-              Login as Admin
-            </Button>
-          </div>
+              {creating ? "Log in" : "Create an account"}
+            </button>
+          </p>
         </CardContent>
       </Card>
     </div>

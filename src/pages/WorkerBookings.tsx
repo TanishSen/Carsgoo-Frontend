@@ -49,7 +49,7 @@ const WorkerBookings = () => {
   const loadBookings = async () => {
     try {
       setLoading(true);
-      const filters = statusFilter !== "all" ? { status: statusFilter as any } : undefined;
+      const filters = statusFilter !== "all" ? { status: statusFilter } : undefined;
       const data = await bookingsApi.getAll(filters);
       setBookings(data);
     } catch (error) {
@@ -66,7 +66,7 @@ const WorkerBookings = () => {
 
   const handleStatusChange = async (bookingId: string, newStatus: string) => {
     try {
-      await bookingsApi.updateStatus(bookingId, newStatus as any);
+      await bookingsApi.updateStatus(bookingId, newStatus as Booking["status"]);
       toast({
         title: "Status Updated",
         description: "Booking status has been updated successfully.",

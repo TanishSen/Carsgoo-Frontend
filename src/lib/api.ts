@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { CarPricing, PackageType } from '@/types/pricing';
 
 // Base API configuration
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -10,18 +11,76 @@ const api = axios.create({
   },
 });
 
-// Response interceptor for error handling
+// ========== SESSION ==========
+
+const TOKEN_KEY = 'authToken';
+export const SESSION_EXPIRED = 'carsgoo:session-expired';
+
+export const authToken = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+api.interceptors.request.use((config) => {
+  const token = authToken.get();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    console.error('API Error:', error.response?.data || error.message);
+    // Without a saved token, a 401 is a failed login rather than an expired session.
+    if (error.response?.status === 401 && authToken.get()) {
+      authToken.clear();
+      window.dispatchEvent(new Event(SESSION_EXPIRED));
+    }
     return Promise.reject(error);
   }
 );
 
-// ========== CARS API ==========
+/** The API's own explanation, or the fallback when it didn't answer. */
+export const errorMessage = (error: unknown, fallback: string): string => {
+  const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
+  return (Array.isArray(message) ? message.join('. ') : message) || fallback;
+};
 
-import type { CarPricing } from '@/types/pricing';
+// ========== ACCOUNTS API ==========
+
+export type Role = 'CUSTOMER' | 'WORKER' | 'ADMIN';
+
+export interface User {
+  id: string;
+  email: string;
+  role: Role;
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+}
+
+export interface RegisterData {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+}
+
+interface Session {
+  accessToken: string;
+  user: User;
+}
+
+export const authApi = {
+  login: async (email: string, password: string): Promise<Session> =>
+    (await api.post('/auth/login', { email, password })).data,
+  register: async (details: RegisterData): Promise<Session> =>
+    (await api.post('/auth/register', details)).data,
+  me: async (): Promise<User> => (await api.get('/auth/me')).data,
+};
+
+// ========== CARS API ==========
 
 export interface Car {
   id: string;
@@ -67,7 +126,46 @@ export interface CreateCarData {
   fuelType?: string;
 }
 
+export interface CarImportRow {
+  brand: string;
+  model: string;
+  year: number;
+  category: string;
+  cityName: string;
+  pricing: CarPricing;
+  seats: number;
+  transmission: string;
+  fuelType: string;
+  description: string;
+  features: string;
+}
+
+interface ImportIssue {
+  row: number;
+  field?: string;
+  message: string;
+}
+
+export interface ImportCheck {
+  valid: boolean;
+  errors: (ImportIssue & { field: string; value: unknown })[];
+  warnings: ImportIssue[];
+  duplicates: { row: number; brand: string; model: string; year: number }[];
+}
+
+export interface ImportResult {
+  success: number;
+  failed: number;
+  created: number;
+  updated: number;
+  errors: ImportIssue[];
+}
+
 export const carsApi = {
+  validateImport: async (rows: CarImportRow[]): Promise<ImportCheck> => (await api.post('/cars/validate-csv', rows)).data,
+
+  importCars: async (rows: CarImportRow[]): Promise<ImportResult> => (await api.post('/cars/bulk-upload', rows)).data,
+
   // Get all cars with optional filters
   getAll: async (filters?: {
     cityId?: string;
@@ -187,11 +285,6 @@ export const citiesApi = {
     const response = await api.get('/cities');
     return response.data;
   },
-
-  validateCities: async (cityNames: string[]): Promise<any> => {
-    const response = await api.post('/cities/validate', { cities: cityNames });
-    return response.data;
-  },
 };
 
 // ========== BOOKINGS API ==========
@@ -221,14 +314,12 @@ export interface Booking {
 }
 
 export interface CreateBookingData {
-  userId: string;
   carId: string;
   startDate: string;
   endDate: string;
   pickupTime?: string;
   dropoffTime?: string;
-  totalPrice: number;
-  packageType: string;
+  packageType: PackageType;
   notes?: string;
 }
 
@@ -286,9 +377,11 @@ export const bookingsApi = {
   },
 };
 
-// Helper function to get full image URL
-export const getImageUrl = (imagePath: string): string => {
-  if (!imagePath) return '/placeholder-car.jpg';
+export const FALLBACK_CAR_IMAGE = '/car-placeholder.svg';
+
+/** Uploaded photos come back as paths on the API server. */
+export const getImageUrl = (imagePath: string | undefined): string => {
+  if (!imagePath) return FALLBACK_CAR_IMAGE;
   if (imagePath.startsWith('http')) return imagePath;
   return `${API_BASE_URL}/${imagePath}`;
 };

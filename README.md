@@ -1,64 +1,62 @@
-# Carsgoo - Premium Car Rental Platform
+# Carsgoo Frontend
 
-A modern, full-stack car rental platform with chauffeur-driven luxury vehicles across major Indian cities.
+A luxury car rental site for eight Indian cities. Customers browse and book chauffeur-driven cars, and staff manage the fleet and bookings from the same app.
 
-## Getting Started
+**[Live site](https://carsgoo-frontend.vercel.app)** · **[Backend repository](https://github.com/TanishSen/Carsgoo-Backend)**
 
-**Local Development**
+![A car page with its photos, prices for each package and a Book Now button](docs/car.jpg)
 
-Clone the repository and start developing:
+## What it does
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+**For customers**
+- Browse the fleet by city, with local, outstation and airport prices
+- Request a booking in three steps and see exactly what makes up the total
+- Track and cancel bookings from their own account
 
-Follow these steps:
+**For staff**
+- Add, edit and remove cars, with photos and prices for each city
+- Import cars from a CSV file, checked row by row before anything is saved
+- Confirm bookings and move them through to completion
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+**For admins**
+- See booking totals by day, month or year, and export them as a CSV
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+Nothing is charged online. A booking is a request that staff confirm, and customers pay at pickup.
 
-# Step 3: Install the necessary dependencies.
-npm i
+## Built with
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+React 18, TypeScript, Vite, Tailwind CSS and shadcn/ui. The [backend](https://github.com/TanishSen/Carsgoo-Backend) is NestJS, Prisma and PostgreSQL.
+
+## Run it
+
+Needs Node.js 22 or newer. Start the [backend](https://github.com/TanishSen/Carsgoo-Backend#run-it) first, then:
+
+```bash
+npm install
+```
+
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Open http://localhost:8080. The app calls the API at `http://localhost:3000` unless `VITE_API_URL` says otherwise. The backend's README lists demo accounts for each role.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## How it's organised
 
-**Use GitHub Codespaces**
+| Path | What it holds |
+| --- | --- |
+| `src/lib/api.ts` | Every API call, the login token and error messages |
+| `src/contexts/AuthContext.tsx` | Who is logged in |
+| `src/components/RequireRole.tsx` | Keeps people out of pages their role can't use |
+| `src/lib/csvParser.ts` | Reads and checks fleet spreadsheets |
+| `src/pages/` | One file for each page. Dashboards load only when opened |
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+The page guards are a convenience. The API checks the role on every request.
 
-## What technologies are used for this project?
+## Checks
 
-This project is built with:
+```bash
+npm run lint && npm run typecheck && npm test
+```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-This project is configured for deployment on Vercel. See `PRODUCTION_DEPLOYMENT.md` for detailed deployment instructions.
-
-## Features
-
-- Browse luxury cars with detailed specifications
-- Book chauffeur-driven rentals
-- Multi-city support (Bengaluru, Mumbai, Delhi, Chennai, and more)
-- Admin dashboard for car and booking management
-- CSV bulk upload for car inventory
-- Flexible pricing with hourly and daily packages
+CI runs these and a production build on every pull request. Vercel deploys `main`.

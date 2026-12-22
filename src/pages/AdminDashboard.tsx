@@ -1,254 +1,173 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { format, isSameDay, isSameMonth, isSameYear } from "date-fns";
+import { Download, Loader2 } from "lucide-react";
+import Papa from "papaparse";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { FileText } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { bookingsApi, errorMessage, type Booking } from "@/lib/api";
+import { formatPrice } from "@/lib/pricing-utils";
 
-// Mock data for all bookings
-const mockAllBookings = [
-  {
-    id: "BK001",
-    customer: "Rajesh Kumar",
-    email: "rajesh.kumar@email.com",
-    phone: "+91 98765 43210",
-    car: "Mercedes-Benz S-Class",
-    date: "2025-11-25",
-    status: "Confirmed",
-  },
-  {
-    id: "BK002",
-    customer: "Priya Sharma",
-    email: "priya.sharma@email.com",
-    phone: "+91 98765 43211",
-    car: "BMW 7 Series",
-    date: "2025-11-28",
-    status: "Pending",
-  },
-  {
-    id: "BK003",
-    customer: "Amit Patel",
-    email: "amit.patel@email.com",
-    phone: "+91 98765 43212",
-    car: "Audi A8",
-    date: "2025-11-20",
-    status: "Completed",
-  },
-  {
-    id: "BK004",
-    customer: "Sneha Reddy",
-    email: "sneha.reddy@email.com",
-    phone: "+91 98765 43213",
-    car: "Range Rover Vogue",
-    date: "2025-12-02",
-    status: "Confirmed",
-  },
-  {
-    id: "BK005",
-    customer: "Vikram Singh",
-    email: "vikram.singh@email.com",
-    phone: "+91 98765 43214",
-    car: "Jaguar XJ",
-    date: "2025-11-15",
-    status: "Completed",
-  },
-  {
-    id: "BK006",
-    customer: "Ananya Gupta",
-    email: "ananya.gupta@email.com",
-    phone: "+91 98765 43215",
-    car: "Porsche Panamera",
-    date: "2025-12-05",
-    status: "Confirmed",
-  },
-  {
-    id: "BK007",
-    customer: "Karan Mehta",
-    email: "karan.mehta@email.com",
-    phone: "+91 98765 43216",
-    car: "Tesla Model S",
-    date: "2025-11-30",
-    status: "Pending",
-  },
-];
-
-const getStatusBadge = (status: string) => {
-  switch (status) {
-    case "Confirmed":
-      return <Badge className="bg-green-500 hover:bg-green-600">Confirmed</Badge>;
-    case "Pending":
-      return <Badge className="bg-yellow-500 hover:bg-yellow-600">Pending</Badge>;
-    case "Completed":
-      return <Badge className="bg-blue-500 hover:bg-blue-600">Completed</Badge>;
-    default:
-      return <Badge>{status}</Badge>;
-  }
+const STATUS_STYLES: Record<Booking["status"], string> = {
+  PENDING: "bg-yellow-500 hover:bg-yellow-600",
+  CONFIRMED: "bg-green-500 hover:bg-green-600",
+  IN_PROGRESS: "bg-blue-500 hover:bg-blue-600",
+  COMPLETED: "bg-gray-500 hover:bg-gray-600",
+  CANCELLED: "bg-red-500 hover:bg-red-600",
 };
 
+const PERIODS = {
+  today: { label: "Today", matches: isSameDay },
+  month: { label: "This month", matches: isSameMonth },
+  year: { label: "This year", matches: isSameYear },
+  all: { label: "All time", matches: () => true },
+};
+type Period = keyof typeof PERIODS;
+
+const label = (status: string) => status.charAt(0) + status.slice(1).toLowerCase().replace("_", " ");
+const customer = ({ user }: Booking) => [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Unknown";
+const vehicle = ({ car }: Booking) => (car ? `${car.brand} ${car.model}` : "Removed car");
+
+function exportCsv(bookings: Booking[]) {
+  const csv = Papa.unparse(
+    bookings.map((booking) => ({
+      Booking: booking.id,
+      Customer: customer(booking),
+      Email: booking.user?.email ?? "",
+      Phone: booking.user?.phone ?? "",
+      Car: vehicle(booking),
+      City: booking.car?.city?.name ?? "",
+      Start: format(new Date(booking.startDate), "yyyy-MM-dd"),
+      End: format(new Date(booking.endDate), "yyyy-MM-dd"),
+      Status: label(booking.status),
+      Total: booking.totalPrice,
+    })),
+    // Customers choose their own names, so don't let one run as a spreadsheet formula.
+    { escapeFormulae: true },
+  );
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `carsgoo-bookings-${format(new Date(), "yyyy-MM-dd")}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 const AdminDashboard = () => {
-  const { toast } = useToast();
-  const [heroVideoUrl, setHeroVideoUrl] = useState("https://example.com/hero-video.mp4");
-  const [filterPeriod, setFilterPeriod] = useState<string>("all");
-  const [bookings, setBookings] = useState(mockAllBookings);
+  const [bookings, setBookings] = useState<Booking[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [period, setPeriod] = useState<Period>("all");
 
-  const handleUpdateVideoUrl = () => {
-    toast({
-      title: "Success",
-      description: "Homepage hero video URL updated successfully!",
-    });
-  };
+  useEffect(() => {
+    bookingsApi
+      .getAll()
+      .then(setBookings)
+      .catch((cause) => setError(errorMessage(cause, "Bookings didn't load. Refresh to try again.")));
+  }, []);
 
-  const handleFilterChange = (period: string) => {
-    setFilterPeriod(period);
-    toast({
-      title: "Filter Applied",
-      description: `Showing bookings for: ${period}`,
-    });
-  };
+  const shown = useMemo(() => {
+    const now = new Date();
+    return (bookings ?? []).filter((booking) => PERIODS[period].matches(new Date(booking.createdAt), now));
+  }, [bookings, period]);
 
-  const handleGenerateReport = () => {
-    toast({
-      title: "Report Generated",
-      description: "Your booking report has been generated successfully!",
-    });
-  };
+  const active = shown.filter((booking) => booking.status !== "CANCELLED");
+  const stats = [
+    ["Bookings", shown.length],
+    ["Waiting for confirmation", shown.filter((booking) => booking.status === "PENDING").length],
+    ["Value, excluding cancelled", formatPrice(active.reduce((sum, booking) => sum + booking.totalPrice, 0))],
+  ];
 
   return (
     <DashboardLayout>
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
-          <p className="text-muted-foreground mt-2">
-            Manage your platform, bookings, and settings
-          </p>
+          <p className="text-muted-foreground mt-2">Every booking across the platform</p>
         </div>
 
-        {/* Homepage Settings */}
+        <div className="flex flex-wrap items-center gap-2">
+          {(Object.keys(PERIODS) as Period[]).map((key) => (
+            <Button
+              key={key}
+              size="sm"
+              variant={period === key ? "default" : "outline"}
+              aria-pressed={period === key}
+              onClick={() => setPeriod(key)}
+            >
+              {PERIODS[key].label}
+            </Button>
+          ))}
+          <Button size="sm" className="ml-auto gap-2" disabled={shown.length === 0} onClick={() => exportCsv(shown)}>
+            <Download className="h-4 w-4" />
+            Export CSV
+          </Button>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          {stats.map(([name, value]) => (
+            <Card key={name} className="glass-card border-border/50">
+              <CardHeader>
+                <CardDescription>{name}</CardDescription>
+                <CardTitle className="text-3xl">{bookings ? value : "–"}</CardTitle>
+              </CardHeader>
+            </Card>
+          ))}
+        </div>
+
         <Card className="glass-card border-border/50">
           <CardHeader>
-            <CardTitle>Homepage Settings</CardTitle>
-            <CardDescription>
-              Update the hero video URL for your homepage
-            </CardDescription>
+            <CardTitle>Bookings</CardTitle>
+            <CardDescription>Newest first, by the date they were made</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex gap-4">
-              <div className="flex-1 space-y-2">
-                <Label htmlFor="videoUrl">Hero Video URL</Label>
-                <Input
-                  id="videoUrl"
-                  value={heroVideoUrl}
-                  onChange={(e) => setHeroVideoUrl(e.target.value)}
-                  placeholder="Enter video URL"
-                />
+            {error ? (
+              <p role="alert" className="py-12 text-center text-red-500">
+                {error}
+              </p>
+            ) : !bookings ? (
+              <div className="flex justify-center py-12" role="status" aria-label="Loading bookings">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
               </div>
-              <div className="flex items-end">
-                <Button onClick={handleUpdateVideoUrl}>
-                  Update Video
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* All Bookings Section */}
-        <Card className="glass-card border-border/50">
-          <CardHeader>
-            <CardTitle>All Bookings</CardTitle>
-            <CardDescription>
-              View and manage all customer bookings on the platform
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Reporting Tools */}
-            <div className="flex flex-wrap gap-3 p-4 glass border-border/30 rounded-lg">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">Filter by:</span>
-                <Button
-                  size="sm"
-                  variant={filterPeriod === "today" ? "default" : "outline"}
-                  onClick={() => handleFilterChange("today")}
-                >
-                  Today
-                </Button>
-                <Button
-                  size="sm"
-                  variant={filterPeriod === "month" ? "default" : "outline"}
-                  onClick={() => handleFilterChange("month")}
-                >
-                  This Month
-                </Button>
-                <Button
-                  size="sm"
-                  variant={filterPeriod === "year" ? "default" : "outline"}
-                  onClick={() => handleFilterChange("year")}
-                >
-                  This Year
-                </Button>
-                <Button
-                  size="sm"
-                  variant={filterPeriod === "all" ? "default" : "outline"}
-                  onClick={() => handleFilterChange("all")}
-                >
-                  All Time
-                </Button>
-              </div>
-              <div className="ml-auto">
-                <Button
-                  size="sm"
-                  onClick={handleGenerateReport}
-                  className="gap-2"
-                >
-                  <FileText className="h-4 w-4" />
-                  Generate Report
-                </Button>
-              </div>
-            </div>
-
-            {/* Bookings Table */}
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Booking ID</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>Car</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {bookings.map((booking) => (
-                  <TableRow key={booking.id}>
-                    <TableCell className="font-medium">{booking.id}</TableCell>
-                    <TableCell>{booking.customer}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{booking.email}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{booking.phone}</TableCell>
-                    <TableCell>{booking.car}</TableCell>
-                    <TableCell>{booking.date}</TableCell>
-                    <TableCell>{getStatusBadge(booking.status)}</TableCell>
+            ) : shown.length === 0 ? (
+              <p className="py-12 text-center text-muted-foreground">No bookings in this period.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Booking</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Contact</TableHead>
+                    <TableHead>Car</TableHead>
+                    <TableHead>Dates</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {shown.map((booking) => (
+                    <TableRow key={booking.id}>
+                      <TableCell className="font-medium">#{booking.id.slice(0, 8).toUpperCase()}</TableCell>
+                      <TableCell>{customer(booking)}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {booking.user?.email}
+                        <br />
+                        {booking.user?.phone}
+                      </TableCell>
+                      <TableCell>{vehicle(booking)}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {format(new Date(booking.startDate), "d MMM")} to {format(new Date(booking.endDate), "d MMM yyyy")}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={STATUS_STYLES[booking.status]}>{label(booking.status)}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right font-medium">{formatPrice(booking.totalPrice)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </CardContent>
         </Card>
       </div>

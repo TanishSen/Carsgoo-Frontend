@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Fuel, Settings, Users } from "lucide-react";
 import { BookingDialog } from "@/components/BookingDialog";
-import { carsApi, citiesApi, type Car, type City } from "@/lib/api";
+import { carsApi, citiesApi, getImageUrl, FALLBACK_CAR_IMAGE, type Car, type City } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { getDisplayPrice } from "@/lib/pricing-utils";
 import { useLocation } from "@/contexts/LocationContext";
@@ -71,13 +71,6 @@ const Vehicles = () => {
     }
   };
 
-  const getCarImage = (car: Car) => {
-    if (car.images && car.images.length > 0) {
-      return `http://localhost:3000/${car.images[0]}`;
-    }
-    return 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=600';
-  };
-
   const handleBookNow = (car: Car) => {
     setSelectedCar(car);
     setBookingDialogOpen(true);
@@ -127,12 +120,12 @@ const Vehicles = () => {
                       {/* Image */}
                       <div className="relative overflow-hidden bg-gradient-to-br from-background/50 to-background/30">
                         <img 
-                          src={getCarImage(car)} 
+                          src={getImageUrl(car.images[0])} 
                           alt={`${car.brand} ${car.model}`}
                           className="w-full h-56 object-cover transition-all duration-700 group-hover:scale-110 group-hover:brightness-110"
                           onError={(e) => {
                             const target = e.target as HTMLImageElement;
-                            target.src = 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=600';
+                            target.src = FALLBACK_CAR_IMAGE;
                           }}
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
