@@ -30,29 +30,21 @@ const FeaturedCarsHome = () => {
 
   // Load cars and cities from API
   useEffect(() => {
-    loadCities();
-    loadCars();
+    load();
   }, []);
 
   useEffect(() => {
     filterCarsByCity();
   }, [selectedCity, allCars, cities]);
 
-  const loadCities = async () => {
-    try {
-      const data = await citiesApi.getAll();
-      setCities(data.filter(city => city.active));
-    } catch (error) {
-      console.error('Error loading cities:', error);
-    }
-  };
-
-  const loadCars = async () => {
+  // Without the cities, the list would show cars from the wrong ones
+  const load = async () => {
     try {
       setLoading(true);
       setFailed(false);
-      const data = await carsApi.getAll({ status: 'AVAILABLE' });
-      setAllCars(data);
+      const [cityList, carList] = await Promise.all([citiesApi.getAll(), carsApi.getAll({ status: 'AVAILABLE' })]);
+      setCities(cityList.filter(city => city.active));
+      setAllCars(carList);
     } catch (error) {
       console.error('Failed to load cars:', error);
       setFailed(true);
@@ -113,7 +105,7 @@ const FeaturedCarsHome = () => {
         {failed && (
           <div role="alert" className="text-center py-20">
             <p className="text-lg text-muted-foreground">We can't load the cars right now.</p>
-            <Button variant="outline" className="mt-4" onClick={loadCars}>
+            <Button variant="outline" className="mt-4" onClick={load}>
               Try again
             </Button>
           </div>

@@ -1,8 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { LocationSelectionDialog } from "@/components/LocationSelectionDialog";
-import { LocationSelectorModal } from "@/components/LocationSelectorModal";
 import { homeFor, useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "@/contexts/LocationContext";
 import { ChevronDown, MapPin, Menu } from "lucide-react";
@@ -17,9 +15,8 @@ import { citiesApi, type City } from "@/lib/api";
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
   const { user, logout } = useAuth();
-  const [locationDialogOpen, setLocationDialogOpen] = useState(false);
-  const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [cities, setCities] = useState<City[]>([]);
+  const [citiesFailed, setCitiesFailed] = useState(false);
   const { selectedCity, setSelectedCity } = useLocation();
   const navigate = useNavigate();
 
@@ -37,11 +34,13 @@ const Header = () => {
   }, []);
 
   const loadCities = async () => {
+    setCitiesFailed(false);
     try {
       const data = await citiesApi.getAll();
       setCities(data.filter((city: City) => city.active));
     } catch (error) {
       console.error('Error loading cities:', error);
+      setCitiesFailed(true);
     }
   };
 
@@ -108,6 +107,17 @@ const Header = () => {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="glass-card w-56 border-border/30">
+                {cities.length === 0 && (
+                  <DropdownMenuItem
+                    disabled={!citiesFailed}
+                    onSelect={(event) => {
+                      event.preventDefault(); // keep the menu open for the new list
+                      loadCities();
+                    }}
+                  >
+                    {citiesFailed ? "We can't load the cities. Try again" : "Loading cities..."}
+                  </DropdownMenuItem>
+                )}
                 {cities.map((city) => (
                   <DropdownMenuItem
                     key={city.id}
@@ -171,18 +181,6 @@ const Header = () => {
           </div>
         </div>
       </div>
-
-      {/* Location Selection Dialog */}
-      <LocationSelectionDialog 
-        open={locationDialogOpen}
-        onOpenChange={setLocationDialogOpen}
-      />
-
-      {/* Location Selector Modal */}
-      <LocationSelectorModal
-        open={locationModalOpen}
-        onOpenChange={setLocationModalOpen}
-      />
     </header>
   );
 };

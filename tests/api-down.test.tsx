@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import Header from "@/components/Header";
 import { LocationSelectorModal } from "@/components/LocationSelectorModal";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { LocationProvider } from "@/contexts/LocationContext";
@@ -49,4 +50,22 @@ it("doesn't open by itself when there are no cities to choose", async () => {
   show(<LocationSelectorModal open onOpenChange={() => {}} whenLoaded />);
   await vi.waitFor(() => expect(load).toHaveBeenCalled());
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("doesn't list cars from every city when the cities are missing", async () => {
+  const cities = vi.spyOn(citiesApi, "getAll").mockRejectedValue(new Error("timeout"));
+  vi.spyOn(carsApi, "getAll").mockResolvedValue([]);
+  show(<Vehicles />);
+  await screen.findByRole("alert");
+  cities.mockResolvedValue([pune]);
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("No vehicles available at the moment.")).toBeTruthy();
+});
+
+it("lets people reload the cities from the header", async () => {
+  vi.spyOn(citiesApi, "getAll").mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce([pune]);
+  show(<Header />);
+  await userEvent.click(screen.getByRole("button", { name: "Select City" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: /Try again/ }));
+  expect(await screen.findByRole("menuitem", { name: /Pune/ })).toBeTruthy();
 });
