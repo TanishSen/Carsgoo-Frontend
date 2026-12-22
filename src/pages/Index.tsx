@@ -38,7 +38,7 @@ const Index = () => {
 
       {/* Location Selector Modal - First Visit */}
       <LocationSelectorModal
-        open={showLocationModal}
+        open={showLocationModal && !hasSelectedLocation}
         onOpenChange={setShowLocationModal}
         whenLoaded
       />
