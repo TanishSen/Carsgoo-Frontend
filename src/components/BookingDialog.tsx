@@ -51,6 +51,7 @@ export const BookingDialog = ({ open, onOpenChange, car }: BookingDialogProps) =
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [specialRequests, setSpecialRequests] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -102,6 +103,7 @@ export const BookingDialog = ({ open, onOpenChange, car }: BookingDialogProps) =
       return;
     }
 
+    setSubmitting(true);
     try {
       const bookingData = {
         carId: car.id,
@@ -143,6 +145,8 @@ export const BookingDialog = ({ open, onOpenChange, car }: BookingDialogProps) =
         description: errorMessage(error, "We couldn't send your booking. Please try again."),
         variant: "destructive",
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -479,8 +483,8 @@ export const BookingDialog = ({ open, onOpenChange, car }: BookingDialogProps) =
               Continue
             </Button>
           ) : (
-            <Button onClick={handleBooking} className="flex-1 bg-primary hover:bg-primary/90">
-              Request booking
+            <Button onClick={handleBooking} disabled={submitting} className="flex-1 bg-primary hover:bg-primary/90">
+              {submitting ? "Sending…" : "Request booking"}
             </Button>
           )}
         </div>
