@@ -12,11 +12,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { citiesApi, type City } from "@/lib/api";
 
+/** What the city menu says while it has no cities */
+const noCities = {
+  loading: "Loading cities...",
+  failed: "We can't load the cities. Try again",
+  loaded: "No cities yet",
+};
+
 const Header = () => {
   const [scrolled, setScrolled] = useState(false);
   const { user, logout } = useAuth();
   const [cities, setCities] = useState<City[]>([]);
-  const [citiesFailed, setCitiesFailed] = useState(false);
+  const [citiesStatus, setCitiesStatus] = useState<keyof typeof noCities>("loading");
   const { selectedCity, setSelectedCity } = useLocation();
   const navigate = useNavigate();
 
@@ -34,13 +41,14 @@ const Header = () => {
   }, []);
 
   const loadCities = async () => {
-    setCitiesFailed(false);
+    setCitiesStatus("loading");
     try {
       const data = await citiesApi.getAll();
       setCities(data.filter((city: City) => city.active));
+      setCitiesStatus("loaded");
     } catch (error) {
       console.error('Error loading cities:', error);
-      setCitiesFailed(true);
+      setCitiesStatus("failed");
     }
   };
 
@@ -109,13 +117,13 @@ const Header = () => {
               <DropdownMenuContent align="end" className="glass-card w-56 border-border/30">
                 {cities.length === 0 && (
                   <DropdownMenuItem
-                    disabled={!citiesFailed}
+                    disabled={citiesStatus !== "failed"}
                     onSelect={(event) => {
                       event.preventDefault(); // keep the menu open for the new list
                       loadCities();
                     }}
                   >
-                    {citiesFailed ? "We can't load the cities. Try again" : "Loading cities..."}
+                    {noCities[citiesStatus]}
                   </DropdownMenuItem>
                 )}
                 {cities.map((city) => (

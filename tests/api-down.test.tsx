@@ -69,3 +69,10 @@ it("lets people reload the cities from the header", async () => {
   await userEvent.click(await screen.findByRole("menuitem", { name: /Try again/ }));
   expect(await screen.findByRole("menuitem", { name: /Pune/ })).toBeTruthy();
 });
+
+it("says so when there are no cities yet", async () => {
+  vi.spyOn(citiesApi, "getAll").mockResolvedValue([{ ...pune, active: false }]);
+  show(<Header />);
+  await userEvent.click(screen.getByRole("button", { name: "Select City" }));
+  expect(await screen.findByRole("menuitem", { name: "No cities yet" })).toBeTruthy();
+});
