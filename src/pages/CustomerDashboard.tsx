@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/contexts/AuthContext";
 import { bookingsApi, type Booking } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -33,6 +34,7 @@ const getStatusBadge = (status: string) => {
 const CustomerDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -43,19 +45,7 @@ const CustomerDashboard = () => {
   const loadBookings = async () => {
     try {
       setLoading(true);
-      const userId = localStorage.getItem('userId');
-      
-      if (!userId) {
-        toast({
-          title: "Not Logged In",
-          description: "Please log in to view your bookings",
-          variant: "destructive",
-        });
-        navigate('/login');
-        return;
-      }
-
-      const data = await bookingsApi.getUserBookings(userId);
+      const data = await bookingsApi.getUserBookings(user.id);
       setBookings(data);
     } catch (error) {
       console.error('Error loading bookings:', error);

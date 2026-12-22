@@ -31,19 +31,3 @@ export type PackageType = 'local' | 'outstation' | 'airport';
 
 // Full pricing structure for a car (array of city-specific pricing)
 export type CarPricing = CityPricing[];
-
-// Helper type for pricing calculation
-export interface PricingCalculation {
-  packageType: PackageType;
-  basePrice: number;
-  extraKmCharges?: number;
-  extraHourCharges?: number;
-  driverBatta?: number;
-  subtotal: number;
-  gst: number;
-  total: number;
-  breakdown: {
-    label: string;
-    amount: number;
-  }[];
-}

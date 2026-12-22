@@ -17,8 +17,24 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { carsApi, type CarImportRow, type ImportResult } from '@/lib/api';
 import { parseCarCSV, downloadSampleCSV, type CSVParseResult } from '@/lib/csvParser';
 import { Upload, Download, AlertCircle, CheckCircle2, XCircle } from 'lucide-react';
+
+const toImportRows = (result: CSVParseResult): CarImportRow[] =>
+  result.data.map((car) => ({
+    brand: car.brand,
+    model: car.model,
+    year: car.year,
+    category: car.category,
+    cityName: car.city,
+    pricing: [car.pricing],
+    seats: car.seats,
+    transmission: car.transmission,
+    fuelType: car.fuelType,
+    description: car.description,
+    features: car.features.join(', '),
+  }));
 
 interface CSVUploadDialogProps {
   open: boolean;
@@ -34,7 +50,7 @@ export function CSVUploadDialog({
   const [file, setFile] = useState<File | null>(null);
   const [parseResult, setParseResult] = useState<CSVParseResult | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadResult, setUploadResult] = useState<any>(null);
+  const [uploadResult, setUploadResult] = useState<ImportResult | null>(null);
   const [step, setStep] = useState<'select' | 'preview' | 'result'>('select');
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -61,29 +77,7 @@ export function CSVUploadDialog({
 
     setIsUploading(true);
     try {
-      const response = await fetch('http://localhost:3000/cars/validate-csv', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(
-          parseResult.data.map((car) => ({
-            brand: car.brand,
-            model: car.model,
-            year: car.year,
-            category: car.category,
-            cityName: car.city,
-            pricing: [car.pricing], // Array with single city pricing
-            seats: car.seats,
-            transmission: car.transmission,
-            fuelType: car.fuelType,
-            description: car.description,
-            features: car.features.join(', '),
-          })),
-        ),
-      });
-
-      const validation = await response.json();
+      const validation = await carsApi.validateImport(toImportRows(parseResult));
       
       if (validation.errors.length > 0 || validation.duplicates.length > 0) {
         setParseResult({
@@ -104,29 +98,7 @@ export function CSVUploadDialog({
 
     setIsUploading(true);
     try {
-      const response = await fetch('http://localhost:3000/cars/bulk-upload', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(
-          parseResult.data.map((car) => ({
-            brand: car.brand,
-            model: car.model,
-            year: car.year,
-            category: car.category,
-            cityName: car.city,
-            pricing: [car.pricing], // Array with single city pricing
-            seats: car.seats,
-            transmission: car.transmission,
-            fuelType: car.fuelType,
-            description: car.description,
-            features: car.features.join(', '),
-          })),
-        ),
-      });
-
-      const result = await response.json();
+      const result = await carsApi.importCars(toImportRows(parseResult));
       setUploadResult(result);
       setStep('result');
       
@@ -316,7 +288,7 @@ export function CSVUploadDialog({
                   <AlertDescription>
                     <div className="mt-2 max-h-40 overflow-auto">
                       <ul className="list-disc list-inside space-y-1">
-                        {uploadResult.errors.map((error: any, i: number) => (
+                        {uploadResult.errors.map((error, i: number) => (
                           <li key={i} className="text-sm">
                             Row {error.row}: {error.message}
                           </li>

@@ -1,17 +1,20 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Link } from "react-router-dom";
+import { useLocation } from "@/contexts/LocationContext";
 
 const cities = [
-  { name: "Bengaluru", vehicles: 45, slug: "bengaluru", image: "/CityImgs/BengaluruCityImg.jpg" },
-  { name: "Mumbai", vehicles: 52, slug: "mumbai", image: "/CityImgs/MumbaiCityImg.jpg" },
-  { name: "Delhi NCR", vehicles: 48, slug: "delhi-ncr", image: "/CityImgs/DelhiCityImg.jpeg" },
-  { name: "Chennai", vehicles: 38, slug: "chennai", image: "/CityImgs/ChennaiCityImg.jpg" },
-  { name: "Hyderabad", vehicles: 42, slug: "hyderabad", image: "/CityImgs/HyderabadCityImg.jpg" },
-  { name: "Kolkata", vehicles: 35, slug: "kolkata", image: "/CityImgs/KolkataCityImg.jpg" },
-  { name: "Pune", vehicles: 30, slug: "pune", image: "/CityImgs/PuneCityImg.jpeg" },
-  { name: "Ahmedabad", vehicles: 28, slug: "ahmedabad", image: "/CityImgs/AhmedabadCityImg.jpg" },
+  { name: "Bengaluru", slug: "bengaluru", image: "/CityImgs/BengaluruCityImg.webp" },
+  { name: "Mumbai", slug: "mumbai", image: "/CityImgs/MumbaiCityImg.webp" },
+  { name: "Delhi NCR", slug: "delhi-ncr", image: "/CityImgs/DelhiCityImg.webp" },
+  { name: "Chennai", slug: "chennai", image: "/CityImgs/ChennaiCityImg.webp" },
+  { name: "Hyderabad", slug: "hyderabad", image: "/CityImgs/HyderabadCityImg.webp" },
+  { name: "Kolkata", slug: "kolkata", image: "/CityImgs/KolkataCityImg.webp" },
+  { name: "Pune", slug: "pune", image: "/CityImgs/PuneCityImg.webp" },
+  { name: "Ahmedabad", slug: "ahmedabad", image: "/CityImgs/AhmedabadCityImg.webp" },
 ];
 
 const Cities = () => {
+  const { setSelectedCity } = useLocation();
+
   return (
     <section className="py-20 relative overflow-hidden">
       {/* Background gradient */}
@@ -31,8 +34,10 @@ const Cities = () => {
         {/* Cities Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {cities.map((city, index) => (
-            <div
+            <Link
               key={city.slug}
+              to="/vehicles"
+              onClick={() => setSelectedCity(city.slug)}
               className="group relative rounded-3xl border border-border/30 hover:border-primary/40 transition-all duration-500 animate-fade-in-up cursor-pointer overflow-hidden"
               style={{ 
                 animationDelay: `${index * 0.05}s`,
@@ -44,7 +49,8 @@ const Cities = () => {
               <div className="relative h-48 overflow-hidden">
                 <img
                   src={city.image}
-                  alt={city.name}
+                  alt=""
+                  loading="lazy"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
                 {/* Dark overlay gradient */}
@@ -61,17 +67,13 @@ const Cities = () => {
                   <h3 className="text-xl font-bold text-white mb-2 tracking-tight drop-shadow-lg">
                     {city.name}
                   </h3>
-
-                  {/* Vehicle Count */}
-                  <p className="text-sm text-white/90 drop-shadow-md">
-                    {city.vehicles} vehicles available
-                  </p>
+                  <p className="text-sm text-white/90 drop-shadow-md">See cars</p>
                 </div>
               </div>
 
               {/* Bottom accent line */}
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            </div>
+            </Link>
           ))}
         </div>
       </div>

@@ -1,7 +1,17 @@
+import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Phone, Mail } from "lucide-react";
+
+/** Opens the visitor's own mail app with the form filled in. */
+function composeEmail(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const subject = `Call back request from ${form.get("name")}`;
+  const body = `${form.get("message")}\n\nPhone: ${form.get("phone")}\nEmail: ${form.get("email")}`;
+  window.location.href = `mailto:booking@carsgoo.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 const ContactSection = () => {
   return (
@@ -51,37 +61,49 @@ const ContactSection = () => {
 
           {/* Contact Form */}
           <div className="bg-[hsl(var(--dark-foreground))]/5 backdrop-blur-sm rounded-2xl p-8 animate-scale-in">
-            <form className="space-y-6">
+            <form className="space-y-6" onSubmit={composeEmail}>
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Your name</label>
+                  <label htmlFor="contact-name" className="text-sm font-medium mb-2 block">Your name</label>
                   <Input 
-                    placeholder="John Doe" 
+                    id="contact-name"
+                  name="name"
+                  required
+                  placeholder="John Doe" 
                     className="h-12 bg-[hsl(var(--dark-foreground))]/10 border-[hsl(var(--dark-foreground))]/20 text-[hsl(var(--dark-foreground))] placeholder:text-[hsl(var(--dark-foreground))]/50"
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-2 block">Your email</label>
+                  <label htmlFor="contact-email" className="text-sm font-medium mb-2 block">Your email</label>
                   <Input 
                     type="email" 
-                    placeholder="john@example.com" 
+                    id="contact-email"
+                  name="email"
+                  required
+                  placeholder="john@example.com" 
                     className="h-12 bg-[hsl(var(--dark-foreground))]/10 border-[hsl(var(--dark-foreground))]/20 text-[hsl(var(--dark-foreground))] placeholder:text-[hsl(var(--dark-foreground))]/50"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-sm font-medium mb-2 block">Phone number</label>
+                <label htmlFor="contact-phone" className="text-sm font-medium mb-2 block">Phone number</label>
                 <Input 
                   type="tel" 
+                  id="contact-phone"
+                  name="phone"
+                  required
                   placeholder="+91 98765 43210" 
                   className="h-12 bg-[hsl(var(--dark-foreground))]/10 border-[hsl(var(--dark-foreground))]/20 text-[hsl(var(--dark-foreground))] placeholder:text-[hsl(var(--dark-foreground))]/50"
                 />
               </div>
 
               <div>
-                <label className="text-sm font-medium mb-2 block">Describe your request</label>
+                <label htmlFor="contact-message" className="text-sm font-medium mb-2 block">Describe your request</label>
                 <Textarea 
+                  id="contact-message"
+                  name="message"
+                  required
                   placeholder="Tell us about your requirements..." 
                   className="min-h-32 bg-[hsl(var(--dark-foreground))]/10 border-[hsl(var(--dark-foreground))]/20 text-[hsl(var(--dark-foreground))] placeholder:text-[hsl(var(--dark-foreground))]/50"
                 />
